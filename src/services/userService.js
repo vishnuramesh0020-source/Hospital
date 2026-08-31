@@ -54,3 +54,4 @@ export const userService = {
   },
 };
 export default userService;
+console.log('userService module loaded');
