@@ -29,7 +29,7 @@ const BillingPage = () => {
     : billing;
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedReceipt, setSelectedReceipt] = useState(null);
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState(() => ({
     patientId: '',
     consultationCharges: 1200,
     labCharges: 800,
@@ -37,7 +37,7 @@ const BillingPage = () => {
     discountPercent: 10,
     taxPercent: 18,
     dueDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
-  });
+  }));
   const canCreate = hasPermission('billing', 'create');
   const canExport = hasPermission('billing', 'export');
   const subtotal = formData.consultationCharges + formData.labCharges + formData.pharmacyCharges;

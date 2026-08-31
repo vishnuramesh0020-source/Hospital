@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { useAuth, useHospital } from '../../context';
 import { ROLES } from '../../config/rbacConfig';
-import { Link } from 'react-router-dom';
 import {
   FaUserShield,
   FaUserMd,
@@ -11,15 +10,11 @@ import {
   FaLock,
   FaPlus,
   FaUndo,
-  FaArrowLeft,
   FaEye,
   FaTrashAlt,
   FaTimes,
   FaUserCheck,
 } from 'react-icons/fa';
-
-// SET THIS FLAG TO FALSE WHEN YOU WANT TO RESTORE ALL THE FULL DETAILS & FEATURES
-const SHOW_COMING_SOON = false;
 
 const CORE_ACTIONS = [
   { key: 'read', label: 'Read / View' },
@@ -32,7 +27,6 @@ const CORE_ACTIONS = [
 const ManageRolesPage = () => {
   const { userAccounts, saveUserAccount, deleteUserAccount } = useHospital();
   const { currentRole, matrix, updateMatrixPermission, resetMatrix } = useAuth();
-  const isPatient = currentRole === 'Patient';
   const [selectedUser, setSelectedUser] = useState(null);
   const [viewingUser, setViewingUser] = useState(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -93,45 +87,13 @@ const ManageRolesPage = () => {
     updateMatrixPermission(targetRole, moduleKey, actionKey, !currentVal);
   };
 
-  // COMING SOON PLACEHOLDER VIEW
-  if (SHOW_COMING_SOON) {
-    return (
-      <div className="min-h-[70vh] flex flex-col items-center justify-center p-6 text-center">
-        <div className="bg-white p-8 md:p-12 rounded-3xl border border-slate-100 shadow-xl max-w-lg w-full space-y-6 relative overflow-hidden">
-          <div className="w-20 h-20 bg-blue-50 text-blue-600 rounded-3xl flex items-center justify-center mx-auto shadow-inner">
-            <FaUserShield className="text-4xl" />
-          </div>
-          <div className="space-y-2">
-            <span className="inline-block px-3 py-1 bg-amber-50 text-amber-700 border border-amber-200/60 rounded-full font-bold text-[10px] uppercase tracking-wider">
-              🚀 Under Development
-            </span>
-            <h2 className="text-2xl font-extrabold text-slate-900">User & Role Access Management</h2>
-            <h3 className="text-lg font-bold text-blue-600">Coming Soon!</h3>
-            <p className="text-xs text-slate-500 leading-relaxed max-w-sm mx-auto pt-1">
-              We are enhancing the granular RBAC permission matrix, user account management, and multi-role access control system. This feature will be available shortly.
-            </p>
-          </div>
-          <div className="pt-4 border-t border-slate-100">
-            <Link
-              to={isPatient ? '/appointments' : '/dashboard'}
-              className="inline-flex items-center space-x-2 px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold text-xs shadow-md shadow-blue-600/20 transition-all"
-            >
-              <FaArrowLeft className="text-xs" />
-              <span>Return to Main Portal</span>
-            </Link>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div className="space-y-6 pb-8">
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
           <h2 className="text-xl font-extrabold text-slate-900">User & Role Access Management</h2>
           <p className="text-xs text-slate-500 mt-0.5">
-            Module 12 – User account directory, dynamic RBAC permission matrix, and role assignment
+        User account directory, dynamic RBAC permission matrix, and role assignment
           </p>
         </div>
 

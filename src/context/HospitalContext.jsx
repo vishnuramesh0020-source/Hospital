@@ -290,6 +290,23 @@ export const HospitalProvider = ({ children }) => {
       return { success: false };
     }
   };
+  const deleteLabReport = async (id) => {
+    try {
+      const updatedList = await mockDataService.deleteLabReport(id);
+      setLabReports(updatedList);
+      toast.info('Lab report record deleted.');
+      triggerNotification(
+        'Lab Report Deleted',
+        'Lab Reports',
+        'Lab Report Record Removed',
+        `Lab report record #${id} was deleted from hospital database.`
+      );
+      return { success: true };
+    } catch (err) {
+      toast.error('Failed to delete lab report.');
+      return { success: false };
+    }
+  };
   const saveBillingRecord = async (billingData) => {
     try {
       const updatedList = await mockDataService.saveBilling(billingData);
@@ -429,6 +446,7 @@ export const HospitalProvider = ({ children }) => {
     saveMedicalRecord,
     savePrescription,
     saveLabReport,
+    deleteLabReport,
     saveBillingRecord,
     markInvoicePaid,
     saveMedicine,

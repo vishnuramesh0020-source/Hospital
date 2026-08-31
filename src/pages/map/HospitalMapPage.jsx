@@ -1,16 +1,11 @@
 import React, { useState } from 'react';
 import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
 import { HOSPITAL_BRANCHES, locationService } from '../../services/locationService';
-import { useHospital, useAuth } from '../../context';
-import { Link } from 'react-router-dom';
+import { useHospital } from '../../context';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { FaHospital, FaPhoneAlt, FaSearch, FaMapMarkedAlt, FaArrowLeft } from 'react-icons/fa';
-
+import { FaHospital, FaPhoneAlt, FaSearch } from 'react-icons/fa';
 import { toast } from 'react-toastify';
-
-// SET THIS FLAG TO FALSE WHEN YOU WANT TO RESTORE ALL THE FULL DETAILS & FEATURES
-const SHOW_COMING_SOON = false;
 
 const hospitalIcon = new L.Icon({
   iconUrl: 'https://cdn-icons-png.flaticon.com/512/3304/3304567.png',
@@ -25,8 +20,6 @@ const patientIcon = new L.Icon({
 
 const HospitalMapPage = () => {
   const { patients } = useHospital();
-  const { currentRole } = useAuth();
-  const isPatient = currentRole === 'Patient';
   const [activeBranch, setActiveBranch] = useState(HOSPITAL_BRANCHES[0]);
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -48,38 +41,6 @@ const HospitalMapPage = () => {
       toast.info(`Search completed for "${searchQuery}". Showing closest hospital branch.`);
     }
   };
-
-  // COMING SOON PLACEHOLDER VIEW
-  if (SHOW_COMING_SOON) {
-    return (
-      <div className="min-h-[70vh] flex flex-col items-center justify-center p-6 text-center">
-        <div className="bg-white p-8 md:p-12 rounded-3xl border border-slate-100 shadow-xl max-w-lg w-full space-y-6 relative overflow-hidden">
-          <div className="w-20 h-20 bg-emerald-50 text-emerald-600 rounded-3xl flex items-center justify-center mx-auto shadow-inner">
-            <FaMapMarkedAlt className="text-4xl" />
-          </div>
-          <div className="space-y-2">
-            <span className="inline-block px-3 py-1 bg-amber-50 text-amber-700 border border-amber-200/60 rounded-full font-bold text-[10px] uppercase tracking-wider">
-              🚀 Under Development
-            </span>
-            <h2 className="text-2xl font-extrabold text-slate-900">Hospital Location & Maps</h2>
-            <h3 className="text-lg font-bold text-emerald-600">Coming Soon!</h3>
-            <p className="text-xs text-slate-500 leading-relaxed max-w-sm mx-auto pt-1">
-              We are integrating real-time OpenStreetMap GPS routing, hospital branch navigation, and clinic direction tracking. This feature will be launched soon.
-            </p>
-          </div>
-          <div className="pt-4 border-t border-slate-100">
-            <Link
-              to={isPatient ? '/appointments' : '/dashboard'}
-              className="inline-flex items-center space-x-2 px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold text-xs shadow-md shadow-emerald-600/20 transition-all"
-            >
-              <FaArrowLeft className="text-xs" />
-              <span>Return to Main Portal</span>
-            </Link>
-          </div>
-        </div>
-      </div>
-    );
-  }
 
   return (
     <div className="space-y-6 pb-8">

@@ -122,6 +122,16 @@ export const AuthProvider = ({ children }) => {
     localStorage.removeItem('vhms_matrix');
     toast.success('Permission Matrix restored to system defaults.');
   };
+
+  const logout = (reason = 'You have been logged out.') => {
+    setUser(null);
+    setToken(null);
+    localStorage.removeItem('vhms_user');
+    localStorage.removeItem('vhms_token');
+    localStorage.removeItem('vhms_active_role');
+    toast.info(reason);
+  };
+
   const resetInactivityTimer = () => {
     if (inactivityTimerRef.current) clearTimeout(inactivityTimerRef.current);
     if (token) {
@@ -130,6 +140,7 @@ export const AuthProvider = ({ children }) => {
       }, INACTIVITY_TIMEOUT_MS);
     }
   };
+
   useEffect(() => {
     const activityEvents = ['mousemove', 'keydown', 'scroll', 'click'];
     const handleUserActivity = () => resetInactivityTimer();
@@ -240,14 +251,7 @@ export const AuthProvider = ({ children }) => {
       return updated;
     });
   };
-  const logout = (reason = 'You have been logged out.') => {
-    setUser(null);
-    setToken(null);
-    localStorage.removeItem('vhms_user');
-    localStorage.removeItem('vhms_token');
-    localStorage.removeItem('vhms_active_role');
-    toast.info(reason);
-  };
+
   return (
     <AuthContext.Provider
       value={{

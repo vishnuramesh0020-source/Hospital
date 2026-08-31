@@ -2,9 +2,7 @@ import React, { useState } from 'react';
 import { useAuth, useHospital } from '../../context';
 import { exportToExcel } from '../../utils/excelExporter';
 import { jsPDF } from 'jspdf';
-import { Link } from 'react-router-dom';
 import {
-  FaChartBar,
   FaFilePdf,
   FaFileExcel,
   FaUserInjured,
@@ -14,11 +12,7 @@ import {
   FaPills,
   FaVials,
   FaFilter,
-  FaArrowLeft,
 } from 'react-icons/fa';
-
-// SET THIS FLAG TO FALSE WHEN YOU WANT TO RESTORE ALL THE FULL DETAILS & FEATURES
-const SHOW_COMING_SOON = false;
 
 const ReportsPage = () => {
   const { patients, doctors, appointments, billing, pharmacyStock, labReports } = useHospital();
@@ -188,44 +182,12 @@ const ReportsPage = () => {
 
   const visibleTabs = allTabs.filter((t) => t.patientVisible);
 
-  // COMING SOON PLACEHOLDER VIEW
-  if (SHOW_COMING_SOON) {
-    return (
-      <div className="min-h-[70vh] flex flex-col items-center justify-center p-6 text-center">
-        <div className="bg-white p-8 md:p-12 rounded-3xl border border-slate-100 shadow-xl max-w-lg w-full space-y-6 relative overflow-hidden">
-          <div className="w-20 h-20 bg-teal-50 text-teal-600 rounded-3xl flex items-center justify-center mx-auto shadow-inner">
-            <FaChartBar className="text-4xl" />
-          </div>
-          <div className="space-y-2">
-            <span className="inline-block px-3 py-1 bg-amber-50 text-amber-700 border border-amber-200/60 rounded-full font-bold text-[10px] uppercase tracking-wider">
-              🚀 Under Development
-            </span>
-            <h2 className="text-2xl font-extrabold text-slate-900">Reports & Analytics</h2>
-            <h3 className="text-lg font-bold text-teal-600">Coming Soon!</h3>
-            <p className="text-xs text-slate-500 leading-relaxed max-w-sm mx-auto pt-1">
-              We are enhancing the analytical reporting engine with interactive data charts, automated PDF audit logs, and export capabilities. This module will be released shortly.
-            </p>
-          </div>
-          <div className="pt-4 border-t border-slate-100">
-            <Link
-              to={isPatient ? '/appointments' : '/dashboard'}
-              className="inline-flex items-center space-x-2 px-5 py-2.5 bg-teal-600 hover:bg-teal-700 text-white rounded-xl font-bold text-xs shadow-md shadow-teal-600/20 transition-all"
-            >
-              <FaArrowLeft className="text-xs" />
-              <span>Return to Main Portal</span>
-            </Link>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div className="space-y-6 pb-8">
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
           <h2 className="text-xl font-extrabold text-slate-900">
-            {isPatient ? 'My Personal Health Reports & Records' : 'Module 13 – Analytics & Executive Reports'}
+            {isPatient ? 'My Personal Health Reports & Records' : 'Analytics & Executive Reports'}
           </h2>
           <p className="text-xs text-slate-500 mt-0.5">
             {isPatient

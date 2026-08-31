@@ -628,6 +628,12 @@ export const mockDataService = {
     setStorageItem('vhms_lab', labs);
     return labs;
   },
+  deleteLabReport: async (id) => {
+    let labs = getStorageItem('vhms_lab', INITIAL_LAB_REPORTS);
+    labs = labs.filter((l) => l.id !== id);
+    setStorageItem('vhms_lab', labs);
+    return labs;
+  },
   getBilling: async () => {
     let bills = getStorageItem('vhms_billing', INITIAL_BILLING);
     if (!Array.isArray(bills) || bills.length < INITIAL_BILLING.length) {

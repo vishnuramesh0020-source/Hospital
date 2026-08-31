@@ -25,7 +25,7 @@ const TIME_SLOTS = [
 ];
 const PublicAppointmentModal = ({ isOpen, onClose }) => {
   const { doctors, saveAppointment } = useHospital();
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState(() => ({
     patientName: '',
     mobile: '',
     email: '',
@@ -34,7 +34,7 @@ const PublicAppointmentModal = ({ isOpen, onClose }) => {
     time: '10:00 AM',
     type: 'Routine Checkup',
     notes: '',
-  });
+  }));
   const [confirmedBooking, setConfirmedBooking] = useState(null);
   const [loading, setLoading] = useState(false);
   if (!isOpen) return null;

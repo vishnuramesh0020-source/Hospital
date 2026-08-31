@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { useAuth, useHospital } from '../../context';
 import { HOSPITAL_BRANCHES } from '../../services/locationService';
-import { ROLES } from '../../config/rbacConfig';
 import { Link, useNavigate } from 'react-router-dom';
 import UserProfileModal from './UserProfileModal';
 import {
@@ -10,9 +9,6 @@ import {
   FaChevronDown,
   FaMapMarkerAlt,
   FaUserCheck,
-  FaUserShield,
-  FaUserMd,
-  FaUserPlus,
   FaBars,
 } from 'react-icons/fa';
 const Navbar = ({ onToggleMobileSidebar }) => {

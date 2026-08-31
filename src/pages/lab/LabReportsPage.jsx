@@ -9,14 +9,58 @@ import {
   FaFilter,
   FaEye,
   FaCloudUploadAlt,
-  FaDownload,
   FaTimes,
   FaFilePdf,
+  FaEdit,
+  FaTrashAlt,
+  FaFlask,
+  FaPrint,
+  FaNotesMedical,
 } from 'react-icons/fa';
 import { useAuth } from '../../context/AuthContext';
 
+const getTestBreakdown = (lab) => {
+  if (!lab.resultSummary) {
+    return [
+      { test: lab.testName, result: 'Normal Findings', unit: '-', refRange: 'Standard Normal Limits', flag: 'Normal' }
+    ];
+  }
+  const parts = lab.resultSummary.split(',').map(s => s.trim()).filter(Boolean);
+  return parts.map((part) => {
+    const colonIdx = part.indexOf(':');
+    if (colonIdx !== -1) {
+      const name = part.slice(0, colonIdx).trim();
+      const val = part.slice(colonIdx + 1).trim();
+      const isHigh = val.toLowerCase().includes('high') || val.toLowerCase().includes('pre-diabetic') || (parseFloat(val) > 140 && !name.toLowerCase().includes('cholesterol'));
+      return {
+        test: name,
+        result: val,
+        unit: val.match(/(mg\/dL|%|g\/dL|\/uL|mm\/hr|U\/L)/i)?.[0] || 'Units',
+        refRange: name.toLowerCase().includes('glucose') ? '70 - 100 mg/dL'
+          : name.toLowerCase().includes('hba1c') ? '< 5.7% Normal'
+          : name.toLowerCase().includes('cholesterol') ? '< 200 mg/dL'
+          : name.toLowerCase().includes('hemoglobin') ? '13.0 - 17.0 g/dL'
+          : name.toLowerCase().includes('wbc') ? '4,000 - 11,000 /uL'
+          : name.toLowerCase().includes('esr') ? '0 - 15 mm/hr'
+          : name.toLowerCase().includes('creatinine') ? '0.7 - 1.3 mg/dL'
+          : name.toLowerCase().includes('sgot') || name.toLowerCase().includes('sgpt') ? '10 - 40 U/L'
+          : name.toLowerCase().includes('lvef') ? '55% - 70%'
+          : 'Normal Range',
+        flag: isHigh ? 'Borderline / Review' : 'Optimal / Normal',
+      };
+    }
+    return {
+      test: part,
+      result: 'Recorded in Profile',
+      unit: '-',
+      refRange: 'Standard Range',
+      flag: 'Normal',
+    };
+  });
+};
+
 const LabReportsPage = () => {
-  const { labReports, patients, doctors, saveLabReport } = useHospital();
+  const { labReports, patients, doctors, saveLabReport, deleteLabReport } = useHospital();
   const { user, currentRole } = useAuth();
   const isPatient = currentRole === 'Patient';
   const [searchQuery, setSearchQuery] = useState('');
@@ -25,11 +69,14 @@ const LabReportsPage = () => {
   const [showUploadModal, setShowUploadModal] = useState(false);
   const [previewFile, setPreviewFile] = useState(null); 
   const [targetLabRecord, setTargetLabRecord] = useState(null);
+  const [selectedLabReport, setSelectedLabReport] = useState(null);
   const [requestFormData, setRequestFormData] = useState({
     patientId: patients[0]?.id || '',
     testName: 'Complete Blood Count (CBC)',
     department: 'Pathology & Biochemistry',
     requestedBy: doctors[0]?.name || '',
+    status: 'Pending',
+    resultSummary: '',
   });
   const [showAllLabReports, setShowAllLabReports] = useState(false);
   const userNameLower = user?.name ? user.name.toLowerCase() : '';
@@ -49,6 +96,38 @@ const LabReportsPage = () => {
     const matchesStatus = statusFilter ? lab.status === statusFilter : true;
     return matchesSearch && matchesStatus;
   });
+
+  const handleOpenAdd = () => {
+    setSelectedLabReport(null);
+    setRequestFormData({
+      patientId: patients[0]?.id || '',
+      testName: 'Complete Blood Count (CBC)',
+      department: 'Pathology & Biochemistry',
+      requestedBy: doctors[0]?.name || '',
+      status: 'Pending',
+      resultSummary: '',
+    });
+    setIsRequestModalOpen(true);
+  };
+
+  const handleOpenEdit = (lab) => {
+    setSelectedLabReport(lab);
+    setRequestFormData({
+      patientId: lab.patientId || patients[0]?.id || '',
+      testName: lab.testName || '',
+      department: lab.department || 'Pathology & Biochemistry',
+      requestedBy: lab.requestedBy || doctors[0]?.name || '',
+      status: lab.status || 'Pending',
+      resultSummary: lab.resultSummary || '',
+    });
+    setIsRequestModalOpen(true);
+  };
+
+  const handleDeleteLab = async (id, testName, patientName) => {
+    if (window.confirm(`Are you sure you want to delete lab report "${testName}" for ${patientName} (${id})?`)) {
+      await deleteLabReport(id);
+    }
+  };
 
   const exportPDFReport = (lab) => {
     const doc = new jsPDF();
@@ -97,9 +176,9 @@ const LabReportsPage = () => {
     const patient = patients.find((p) => p.id === requestFormData.patientId) || patients[0];
     const payload = {
       ...requestFormData,
+      id: selectedLabReport ? selectedLabReport.id : null,
       patientName: patient ? patient.name : 'Unknown Patient',
-      status: 'Pending',
-      requestDate: new Date().toISOString().split('T')[0],
+      requestDate: selectedLabReport?.requestDate || new Date().toISOString().split('T')[0],
     };
     await saveLabReport(payload);
     setIsRequestModalOpen(false);
@@ -129,7 +208,7 @@ const LabReportsPage = () => {
           </p>
         </div>
         <button
-          onClick={() => setIsRequestModalOpen(true)}
+          onClick={handleOpenAdd}
           className="px-4 py-2.5 bg-teal-600 hover:bg-teal-700 text-white rounded-xl font-semibold text-xs flex items-center space-x-2 shadow-lg shadow-teal-600/20"
         >
           <FaPlus />
@@ -215,7 +294,7 @@ const LabReportsPage = () => {
                         <button
                           onClick={() => setPreviewFile(lab)}
                           className="p-1.5 text-teal-600 hover:bg-teal-50 rounded-lg text-xs"
-                          title="Preview Report Details"
+                          title="Preview Diagnostic Report Details"
                         >
                           <FaEye />
                         </button>
@@ -226,6 +305,20 @@ const LabReportsPage = () => {
                         >
                           <FaFilePdf />
                           <span>PDF</span>
+                        </button>
+                        <button
+                          onClick={() => handleOpenEdit(lab)}
+                          className="p-1.5 text-blue-600 hover:bg-blue-50 rounded-lg text-xs"
+                          title="Edit Lab Report Details"
+                        >
+                          <FaEdit />
+                        </button>
+                        <button
+                          onClick={() => handleDeleteLab(lab.id, lab.testName, lab.patientName)}
+                          className="p-1.5 text-rose-500 hover:bg-rose-50 rounded-lg text-xs"
+                          title="Delete Lab Report Record"
+                        >
+                          <FaTrashAlt />
                         </button>
                       </div>
                     </td>
@@ -245,7 +338,9 @@ const LabReportsPage = () => {
       {isRequestModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
           <div className="bg-white rounded-3xl shadow-2xl max-w-md w-full p-6 border border-slate-100">
-            <h3 className="text-base font-bold text-slate-800 mb-4">Request New Laboratory Test</h3>
+            <h3 className="text-base font-bold text-slate-800 mb-4">
+              {selectedLabReport ? `Edit Laboratory Record (${selectedLabReport.id})` : 'Request New Laboratory Test'}
+            </h3>
             <form onSubmit={handleCreateRequest} className="space-y-3">
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">Select Patient</label>
@@ -300,6 +395,28 @@ const LabReportsPage = () => {
                   ))}
                 </select>
               </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Status</label>
+                <select
+                  value={requestFormData.status}
+                  onChange={(e) => setRequestFormData({ ...requestFormData, status: e.target.value })}
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold"
+                >
+                  <option value="Pending">Pending</option>
+                  <option value="In Progress">In Progress</option>
+                  <option value="Completed">Completed</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Diagnostic Findings & Result Summary</label>
+                <textarea
+                  value={requestFormData.resultSummary}
+                  onChange={(e) => setRequestFormData({ ...requestFormData, resultSummary: e.target.value })}
+                  rows={3}
+                  placeholder="Enter lab findings, parameter values, or diagnostic conclusions..."
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs"
+                />
+              </div>
               <div className="flex justify-end space-x-2 pt-3 border-t border-slate-100">
                 <button
                   type="button"
@@ -310,9 +427,9 @@ const LabReportsPage = () => {
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 bg-teal-600 text-white rounded-xl text-xs font-semibold"
+                  className="px-5 py-2 bg-teal-600 text-white rounded-xl text-xs font-semibold shadow-xs"
                 >
-                  Create Request
+                  {selectedLabReport ? 'Update Record' : 'Create Request'}
                 </button>
               </div>
             </form>
@@ -320,54 +437,179 @@ const LabReportsPage = () => {
         </div>
       )}
       {previewFile && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
-          <div className="bg-white rounded-3xl shadow-2xl max-w-3xl w-full h-[600px] p-6 border border-slate-100 flex flex-col relative">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <div>
-                <h3 className="text-base font-bold text-slate-800">{previewFile.testName} - Preview</h3>
-                <p className="text-xs text-slate-500">Patient: {previewFile.patientName} ({previewFile.fileName})</p>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 overflow-y-auto">
+          <div className="bg-white rounded-3xl shadow-2xl max-w-3xl w-full max-h-[90vh] p-6 border border-slate-100 flex flex-col relative animate-in fade-in zoom-in duration-200">
+            {/* Modal Top Bar */}
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100 shrink-0">
+              <div className="flex items-center space-x-2">
+                <span className="p-2 bg-teal-50 text-teal-700 rounded-xl font-bold font-mono text-xs">
+                  {previewFile.id}
+                </span>
+                <h3 className="text-base font-bold text-slate-800">
+                  {previewFile.testName} - Diagnostic Report Sheet
+                </h3>
               </div>
               <button
                 onClick={() => setPreviewFile(null)}
-                className="p-2 text-slate-400 hover:text-slate-600 rounded-full hover:bg-slate-100"
+                className="p-2 text-slate-400 hover:text-slate-600 rounded-full hover:bg-slate-100 transition-colors"
               >
                 <FaTimes />
               </button>
             </div>
-            <div className="flex-1 bg-slate-100 rounded-2xl my-3 overflow-hidden border border-slate-200 flex items-center justify-center relative">
-              {previewFile.fileType?.includes('image') || previewFile.fileUrl?.match(/\.(jpg|jpeg|png|webp)$/i) ? (
-                <img
-                  src={previewFile.fileUrl}
-                  alt={previewFile.fileName}
-                  className="max-h-full max-w-full object-contain rounded-xl"
-                />
-              ) : (
-                <iframe
-                  src={previewFile.fileUrl}
-                  title="PDF Preview"
-                  className="w-full h-full border-none"
-                />
-              )}
+
+            {/* Scrollable Document Container */}
+            <div className="flex-1 overflow-y-auto my-3 pr-1 space-y-4">
+              <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-inner">
+                {/* Clinical Header Banner */}
+                <div className="border-b-2 border-teal-600 pb-3 mb-4">
+                  <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
+                    <div className="flex items-center space-x-3">
+                      <div className="w-10 h-10 bg-teal-600 rounded-xl flex items-center justify-center text-white text-xl shadow-md">
+                        <FaFlask />
+                      </div>
+                      <div>
+                        <h2 className="text-base font-black text-slate-900 tracking-tight uppercase">
+                          Vishnu Hospital & Clinical Diagnostics
+                        </h2>
+                        <p className="text-[10px] text-teal-700 font-semibold">
+                          NABL Accredited Clinical Reference Laboratory • ISO 15189:2022
+                        </p>
+                      </div>
+                    </div>
+                    <div className="text-left sm:text-right">
+                      <span className="px-2.5 py-0.5 bg-emerald-100 text-emerald-800 text-[10px] font-extrabold uppercase rounded-full tracking-wider border border-emerald-300 inline-block">
+                        Verified Diagnostic Report
+                      </span>
+                      <p className="text-[10px] font-mono font-bold text-slate-600">Lab Ref: {previewFile.id}</p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Patient & Specimen Info */}
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-slate-50 p-3 rounded-xl border border-slate-200 text-xs mb-4">
+                  <div>
+                    <span className="text-[10px] font-bold text-slate-400 uppercase block">Patient Name</span>
+                    <span className="font-bold text-slate-900">{previewFile.patientName}</span>
+                  </div>
+                  <div>
+                    <span className="text-[10px] font-bold text-slate-400 uppercase block">Patient ID</span>
+                    <span className="font-mono font-semibold text-teal-700">{previewFile.patientId || 'PAT-1001'}</span>
+                  </div>
+                  <div>
+                    <span className="text-[10px] font-bold text-slate-400 uppercase block">Referring Doctor</span>
+                    <span className="font-semibold text-slate-800">{previewFile.requestedBy || 'Dr. Sunita Rao'}</span>
+                  </div>
+                  <div>
+                    <span className="text-[10px] font-bold text-slate-400 uppercase block">Report Date</span>
+                    <span className="font-semibold text-slate-800">{previewFile.requestDate || previewFile.date || '2026-08-28'}</span>
+                  </div>
+                </div>
+
+                {/* Test Department Banner */}
+                <div className="bg-teal-50/70 border-l-4 border-teal-600 px-4 py-2.5 rounded-r-xl mb-4 flex justify-between items-center">
+                  <div>
+                    <h4 className="text-xs font-extrabold text-teal-950">{previewFile.testName}</h4>
+                    <p className="text-[10px] text-teal-700 font-medium">Department: {previewFile.department || 'Pathology & Biochemistry'}</p>
+                  </div>
+                  <StatusBadge status={previewFile.status} />
+                </div>
+
+                {/* Test Parameters Table */}
+                <div className="border border-slate-200 rounded-xl overflow-hidden mb-4">
+                  <table className="w-full text-left text-xs">
+                    <thead className="bg-slate-50 text-slate-500 uppercase font-semibold text-[10px] border-b border-slate-200">
+                      <tr>
+                        <th className="p-2.5">Investigation / Analyte</th>
+                        <th className="p-2.5">Observed Result</th>
+                        <th className="p-2.5">Reference Interval</th>
+                        <th className="p-2.5 text-right">Status Flag</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {getTestBreakdown(previewFile).map((item, idx) => (
+                        <tr key={idx} className="hover:bg-slate-50/60">
+                          <td className="p-2.5 font-bold text-slate-800">{item.test}</td>
+                          <td className="p-2.5 font-mono font-bold text-teal-800">{item.result}</td>
+                          <td className="p-2.5 text-slate-500 font-mono text-[11px]">{item.refRange}</td>
+                          <td className="p-2.5 text-right">
+                            <span
+                              className={`px-2 py-0.5 rounded-md text-[10px] font-bold ${
+                                item.flag.includes('Review') || item.flag.includes('Borderline')
+                                  ? 'bg-amber-100 text-amber-800 border border-amber-200'
+                                  : 'bg-emerald-100 text-emerald-800 border border-emerald-200'
+                              }`}
+                            >
+                              {item.flag}
+                            </span>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+
+                {/* Diagnostic Findings & Interpretation Notes */}
+                <div className="bg-slate-50 p-3 rounded-xl border border-slate-200 mb-4">
+                  <div className="flex items-center space-x-1.5 text-xs font-bold text-slate-800 mb-1">
+                    <FaNotesMedical className="text-teal-600" />
+                    <span>Pathologist Findings & Clinical Impression</span>
+                  </div>
+                  <p className="text-xs text-slate-700 leading-relaxed font-sans">
+                    {previewFile.resultSummary || 'All analyzed diagnostic parameters are within normal physiological thresholds.'}
+                  </p>
+                </div>
+
+                {/* Uploaded Scan File View (if user uploaded a custom scan) */}
+                {previewFile.fileUrl && !previewFile.fileUrl.includes('w3.org') && previewFile.fileUrl.match(/\.(jpg|jpeg|png|webp)$/i) && (
+                  <div className="mb-4 bg-slate-50 p-3 rounded-xl border border-slate-200">
+                    <span className="text-xs font-bold text-slate-800 block mb-2">Attached Scan / Image</span>
+                    <img
+                      src={previewFile.fileUrl}
+                      alt={previewFile.fileName}
+                      className="max-h-64 mx-auto rounded-lg object-contain border"
+                    />
+                  </div>
+                )}
+
+                {/* Digital Certification Stamp */}
+                <div className="pt-3 border-t border-slate-200 flex flex-col sm:flex-row justify-between items-start sm:items-end gap-2 text-xs">
+                  <div className="text-slate-500 text-[10px] space-y-0.5">
+                    <p className="font-semibold text-slate-700">Methodology: Automated Photometric / Spectrophotometry Assay</p>
+                    <p>Verified according to NABL ISO 15189:2022 laboratory accreditation standard.</p>
+                  </div>
+                  <div className="text-left sm:text-right">
+                    <p className="font-serif italic font-bold text-teal-900 text-sm">Dr. Vishnu, M.D. (Pathology)</p>
+                    <p className="text-[10px] font-bold text-slate-700">Chief Medical Pathologist & Lab Director</p>
+                    <p className="text-[9px] text-teal-700 font-mono">Reg. #NMC-58921 / NABL Approved</p>
+                  </div>
+                </div>
+              </div>
             </div>
-            <div className="pt-2 border-t border-slate-100 flex items-center justify-between">
-              <span className="text-xs text-slate-500 font-mono">{previewFile.fileName}</span>
-              <div className="flex space-x-2">
+
+            {/* Modal Bottom Actions */}
+            <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 shrink-0">
+              <span className="text-[11px] text-slate-400 font-mono truncate max-w-xs">{previewFile.fileName || `LabReport_${previewFile.id}.pdf`}</span>
+              <div className="flex items-center space-x-2">
+                <button
+                  onClick={() => window.print()}
+                  className="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-semibold flex items-center space-x-1.5 transition-all"
+                >
+                  <FaPrint />
+                  <span>Print</span>
+                </button>
+                <button
+                  onClick={() => exportPDFReport(previewFile)}
+                  className="px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white rounded-xl text-xs font-semibold flex items-center space-x-1.5 shadow-md shadow-teal-600/20 transition-all"
+                >
+                  <FaFilePdf />
+                  <span>Download PDF Report</span>
+                </button>
                 <button
                   onClick={() => setPreviewFile(null)}
-                  className="px-4 py-2 bg-slate-100 text-slate-600 rounded-xl text-xs font-medium"
+                  className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-medium"
                 >
-                  Close Preview
+                  Close
                 </button>
-                <a
-                  href={previewFile.fileUrl}
-                  download={previewFile.fileName}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="px-5 py-2 bg-teal-600 text-white rounded-xl text-xs font-semibold flex items-center space-x-1 shadow-xs"
-                >
-                  <FaDownload />
-                  <span>Download File Now</span>
-                </a>
               </div>
             </div>
           </div>
