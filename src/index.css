@@ -1,0 +1,70 @@
+@import "tailwindcss";
+
+@layer base {
+  body {
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+    @apply bg-slate-50 text-slate-900 antialiased;
+  }
+}
+
+/* Custom Leaflet Map Container styles */
+.leaflet-container {
+  width: 100%;
+  height: 100%;
+  border-radius: 0.75rem;
+  z-index: 10;
+}
+
+/* Custom scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #f1f5f9;
+}
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+/* Global Subtle Logo Watermark for Content Containers */
+.bg-logo-watermark {
+  position: relative;
+}
+.bg-logo-watermark::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: url('/logo.jpg');
+  background-repeat: no-repeat;
+  background-position: center center;
+  background-size: 500px;
+  opacity: 0.03;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Fullscreen Auth Background using user's vishnu hospital.png image */
+.bg-auth-logo {
+  position: relative;
+  background-image: linear-gradient(135deg, rgba(15, 23, 42, 0.65) 0%, rgba(13, 148, 136, 0.55) 100%), url('/vishnu%20hospital.png');
+  background-repeat: no-repeat;
+  background-position: center center;
+  background-size: cover;
+}
+
+.bg-auth-logo::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: url('/logo.jpg');
+  background-repeat: no-repeat;
+  background-position: bottom 24px right 24px;
+  background-size: 140px;
+  opacity: 0.25;
+  pointer-events: none;
+}
